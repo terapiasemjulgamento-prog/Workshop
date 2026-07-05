@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel — A Arquitetura Silenciosa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --charcoal:#17151B;
+    --charcoal-2:#211E27;
+    --charcoal-3:#2B2733;
+    --copper:#C45A2A;
+    --copper-soft:#D97B4E;
+    --cream:#EDE4D5;
+    --cream-dim:rgba(237,228,213,.55);
+    --cream-faint:rgba(237,228,213,.22);
+    --line:rgba(237,228,213,.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--charcoal);
+    color:var(--cream);
+    font-family:'Poppins',sans-serif;
+    font-weight:300;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition:none!important;animation:none!important}
+  }
+
+  .app{display:grid;grid-template-columns:300px 1fr;height:100vh}
+
+  /* ───── Coluna esquerda: a planta da live ───── */
+  .rail{
+    background:var(--charcoal-2);
+    border-right:1px solid var(--line);
+    display:flex;flex-direction:column;
+    padding:28px 22px;
+    gap:22px;
+  }
+  .brand{font-family:'Lora',serif;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cream-dim)}
+  .brand em{color:var(--copper);font-style:normal}
+
+  .clock{
+    font-family:'Lora',serif;
+    font-size:3.4rem;
+    font-weight:500;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;
+  }
+  .clock.warn{color:var(--copper-soft)}
+  .clock-label{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--cream-dim);margin-top:6px}
+
+  .controls{display:flex;gap:8px}
+  .btn{
+    flex:1;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--cream);
+    font-family:'Poppins',sans-serif;
+    font-size:.78rem;
+    font-weight:400;
+    letter-spacing:.06em;
+    padding:10px 0;
+    border-radius:6px;
+    cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  .btn:hover{border-color:var(--copper)}
+  .btn:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+  .btn.primary{background:var(--copper);border-color:var(--copper);color:var(--charcoal);font-weight:500}
+  .btn.primary:hover{background:var(--copper-soft)}
+
+  /* planta: blocos como cômodos */
+  .plan{flex:1;display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+  .room{
+    display:grid;grid-template-columns:44px 1fr;align-items:center;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:11px 12px;
+    cursor:pointer;
+    background:transparent;
+    color:inherit;text-align:left;
+    font-family:inherit;
+    transition:border-color .15s,background .15s;
+  }
+  .room:hover{border-color:var(--cream-faint)}
+  .room:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+  .room .t{font-variant-numeric:tabular-nums;font-size:.72rem;color:var(--cream-dim)}
+  .room .n{font-size:.84rem;font-weight:400}
+  .room.done{opacity:.38}
+  .room.now{
+    border-color:var(--copper);
+    background:linear-gradient(90deg,rgba(196,90,42,.16),transparent 70%);
+  }
+  .room.now .n{color:var(--copper-soft);font-weight:500}
+
+  .wa{
+    border-top:1px solid var(--line);
+    padding-top:16px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .wa .label{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cream-dim);line-height:1.5}
+  .wa button{
+    background:transparent;border:1px solid var(--copper);color:var(--copper-soft);
+    font-family:'Lora',serif;font-size:1.3rem;font-weight:500;
+    min-width:56px;padding:8px 0;border-radius:8px;cursor:pointer;
+    font-variant-numeric:tabular-nums;
+  }
+  .wa button:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+  .wa.goal button{background:var(--copper);color:var(--charcoal)}
+
+  /* ───── Palco principal ───── */
+  .stage{display:flex;flex-direction:column;overflow:hidden}
+  .stage-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    padding:26px 40px 0;gap:20px;
+  }
+  .stage-head .block-time{font-variant-numeric:tabular-nums;font-size:.78rem;letter-spacing:.14em;color:var(--cream-dim)}
+  .stage-head h1{font-family:'Lora',serif;font-weight:500;font-size:clamp(1.5rem,2.6vw,2.2rem)}
+  .stage-head h1 span{color:var(--copper)}
+
+  .progress{height:2px;background:var(--line);margin:18px 40px 0;border-radius:2px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:var(--copper);transition:width 1s linear}
+
+  .stage-body{
+    flex:1;overflow:auto;
+    padding:26px 40px 40px;
+    display:grid;grid-template-columns:1.15fr .85fr;gap:36px;
+    align-content:start;
+  }
+
+  .cues{display:flex;flex-direction:column;gap:2px}
+  .cue{
+    display:grid;grid-template-columns:20px 1fr;gap:14px;
+    padding:13px 0;border-bottom:1px solid var(--line);
+    font-size:1.02rem;line-height:1.55;
+  }
+  .cue::before{content:"";width:7px;height:7px;border:1.5px solid var(--copper);border-radius:50%;margin-top:8px}
+  .cue.ask{color:var(--copper-soft)}
+  .cue.ask::before{background:var(--copper);border-color:var(--copper)}
+  .cue b{font-weight:500;color:var(--cream)}
+
+  .say{display:flex;flex-direction:column;gap:20px}
+  .say-label{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cream-dim)}
+  .phrase{
+    font-family:'Lora',serif;
+    font-size:clamp(1.25rem,1.9vw,1.7rem);
+    font-style:italic;
+    font-weight:400;
+    line-height:1.45;
+    border-left:2px solid var(--copper);
+    padding:6px 0 6px 20px;
+    color:var(--cream);
+  }
+  .alert{
+    background:var(--charcoal-3);
+    border:1px solid rgba(196,90,42,.45);
+    border-radius:10px;
+    padding:16px 18px;
+    font-size:.88rem;line-height:1.6;
+  }
+  .alert strong{color:var(--copper-soft);font-weight:500;display:block;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px}
+
+  .nav-hint{
+    padding:0 40px 18px;font-size:.7rem;color:var(--cream-faint);letter-spacing:.08em;
+  }
+
+  @media (max-width:900px){
+    body{overflow:auto}
+    .app{grid-template-columns:1fr;height:auto}
+    .rail{flex-direction:column;border-right:none;border-bottom:1px solid var(--line)}
+    .stage-body{grid-template-columns:1fr;padding:22px 22px 40px}
+    .stage-head{padding:22px 22px 0}
+    .progress{margin:14px 22px 0}
+    .nav-hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="rail">
+    <div class="brand">Terapia <em>Sem</em> Julgamento</div>
+
+    <div>
+      <div class="clock" id="clock">00:00</div>
+      <div class="clock-label">tempo de live</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn primary" id="startBtn">Iniciar</button>
+      <button class="btn" id="resetBtn">Zerar</button>
+    </div>
+
+    <nav class="plan" id="plan" aria-label="Blocos da live"></nav>
+
+    <div class="wa" id="waWrap">
+      <div class="label">Menções<br>WhatsApp · meta 3</div>
+      <button id="waBtn" aria-label="Registrar menção ao WhatsApp">0</button>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="stage-head">
+      <h1 id="blockTitle"></h1>
+      <div class="block-time" id="blockTime"></div>
+    </div>
+    <div class="progress"><i id="blockProgress"></i></div>
+
+    <div class="stage-body">
+      <div class="cues" id="cues"></div>
+      <div class="say">
+        <div>
+          <div class="say-label">Falar agora</div>
+          <div id="phrases"></div>
+        </div>
+        <div class="alert" id="alertBox"></div>
+      </div>
+    </div>
+
+    <div class="nav-hint">← → navegar blocos &nbsp;·&nbsp; espaço iniciar/pausar &nbsp;·&nbsp; W registrar menção</div>
+  </main>
+</div>
+
+<script>
+const BLOCKS = [
+  {
+    n:"Abertura", start:0, end:8,
+    cues:[
+      {t:"Dar boas-vindas enquanto as pessoas entram — falar devagar, sem pressa."},
+      {t:"<b>Pergunta de aquecimento:</b> \u201cQual decisão você adia há mais de 6 meses?\u201d", ask:true},
+      {t:"Apresentar: você, o Terapia Sem Julgamento e a regra da casa."},
+      {t:"Fechar o contrato: \u201cfica até o final que eu te mostro como identificar o SEU padrão\u201d."}
+    ],
+    phrases:["Aqui ninguém é diagnosticado, ninguém é julgado. A gente só aprende a se observar."],
+    alert:{k:"Lembrete",v:"Fixar a frase-âncora nos comentários assim que o Bloco 2 começar."}
+  },
+  {
+    n:"O conceito central", start:8, end:20,
+    cues:[
+      {t:"<b>Metáfora da casa:</b> ninguém repara na estrutura — só nas paredes e nos móveis."},
+      {t:"A estrutura decide onde cada parede pode existir. Padrões funcionam igual."},
+      {t:"Por que ela é <b>silenciosa</b>: se formou cedo, funcionou como proteção, virou \u201co seu jeito\u201d."},
+      {t:"Pausar. Deixar a metáfora assentar antes de seguir."}
+    ],
+    phrases:["O que você chama de personalidade, às vezes é só um padrão antigo que nunca foi questionado."],
+    alert:{k:"Ritmo",v:"Este bloco é conceitual — não corra. Se os comentários esfriarem, retome a pergunta da abertura."}
+  },
+  {
+    n:"Os padrões na prática", start:20, end:40,
+    cues:[
+      {t:"<b>1 · A Voz Crítica</b> — a arquiteta que nunca aprova a obra. 2 sinais + o custo de nunca ser suficiente."},
+      {t:"<b>2 · A Aprovação Constante</b> — a casa construída para visita, não para morar. A vida como performance."},
+      {t:"<b>3 · A Sobrecarga Invisível</b> — carregar tudo virou identidade. Por que pedir ajuda parece errado."},
+      {t:"<b>Interação:</b> \u201ccomenta 1, 2 ou 3 se você se reconheceu\u201d — ler nomes em voz alta.", ask:true},
+      {t:"Uma pergunta de auto-observação por perfil. Sem analisar casos pessoais ao vivo."}
+    ],
+    phrases:["Você não escolheu esse padrão. Mas hoje é você quem mora nele."],
+    alert:{k:"Cuidado",v:"Reconhecimento, não diagnóstico. Se alguém expor um caso pessoal: \u201cisso é conversa de sessão, me chama no WhatsApp\u201d."}
+  },
+  {
+    n:"A virada", start:40, end:50,
+    cues:[
+      {t:"<b>A pergunta que muda o jogo:</b> \u201cse você já sabe o que faz de errado, por que continua fazendo?\u201d", ask:true},
+      {t:"Resposta: informação não muda estrutura. Ninguém reforma uma casa lendo sobre reforma."},
+      {t:"Padrões se formam em nível não-consciente — é lá que o trabalho acontece."},
+      {t:"Hipnoterapia em 2 min: atenção focada, observar a estrutura sem as defesas de sempre."},
+      {t:"Desmontar os mitos: nada de palco, nada de perder o controle."}
+    ],
+    phrases:["Informação não muda estrutura. Você não reforma uma casa lendo sobre reforma."],
+    alert:{k:"Linguagem segura",v:"Dizer: autoconhecimento profundo · acessar o padrão na raiz · processo. Nunca: cura · tratamento · garantia · resolver."}
+  },
+  {
+    n:"Convite", start:50, end:60,
+    cues:[
+      {t:"Oferta única e clara: <b>sessão individual online</b>."},
+      {t:"Convite completo — palavra-chave <b>ARQUITETURA</b> no WhatsApp.", ask:true},
+      {t:"Escassez honesta: atendo sozinho, a agenda é naturalmente limitada. Fato, não gatilho."},
+      {t:"Repetir o caminho: link na bio → WhatsApp → palavra ARQUITETURA."}
+    ],
+    phrases:["Se hoje você se reconheceu e sente que já entendeu demais e mudou de menos — o próximo passo não é mais conteúdo. É trabalho individual."],
+    alert:{k:"Meta",v:"Mencionar o WhatsApp pelo menos 3 vezes até o fim. Confira o contador à esquerda."}
+  },
+  {
+    n:"Encerramento", start:60, end:75,
+    cues:[
+      {t:"Responder perguntas dos comentários — padrões, nunca casos pessoais."},
+      {t:"Filtro pronto: \u201cisso é conversa de sessão, me chama no WhatsApp\u201d."},
+      {t:"<b>Última chamada</b> com a palavra ARQUITETURA.", ask:true},
+      {t:"Se for apagar a live: avisar que sai do ar em 24h."},
+      {t:"Agradecer com calma. Sem pressa no final — o final é o que fica."}
+    ],
+    phrases:["Enxergar a estrutura já é o primeiro passo. O segundo, a gente dá junto."],
+    alert:{k:"Depois da live",v:"Story imediato com o print + palavra ARQUITETURA. Resposta automática do WhatsApp já deve estar ativa."}
+  }
+];
+
+const $ = id => document.getElementById(id);
+let elapsed = 0, running = false, timer = null, current = 0, manual = false, wa = 0;
+
+const fmt = s => String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+
+function renderPlan(){
+  $("plan").innerHTML = BLOCKS.map((b,i)=>`
+    <button class="room ${i===current?"now":i<current?"done":""}" data-i="${i}">
+      <span class="t">${b.start}\u2032</span>
+      <span class="n">${b.n}</span>
+    </button>`).join("");
+}
+
+function renderStage(){
+  const b = BLOCKS[current];
+  $("blockTitle").innerHTML = `Bloco ${current+1} · <span>${b.n}</span>`;
+  $("blockTime").textContent = `${b.start}\u2013${b.end} min`;
+  $("cues").innerHTML = b.cues.map(c=>`<div class="cue ${c.ask?"ask":""}"><span></span><span>${c.t}</span></div>`).join("");
+  $("phrases").innerHTML = b.phrases.map(p=>`<div class="phrase">\u201c${p}\u201d</div>`).join("");
+  $("alertBox").innerHTML = `<strong>${b.alert.k}</strong>${b.alert.v}`;
+}
+
+function setBlock(i, byUser){
+  current = Math.max(0, Math.min(BLOCKS.length-1, i));
+  if(byUser) manual = true;
+  renderPlan(); renderStage(); tickProgress();
+}
+
+function tickProgress(){
+  const b = BLOCKS[current];
+  const inBlock = Math.min(Math.max(elapsed/60 - b.start, 0), b.end - b.start);
+  $("blockProgress").style.width = (inBlock/(b.end-b.start)*100)+"%";
+}
+
+function tick(){
+  elapsed++;
+  const c = $("clock");
+  c.textContent = fmt(elapsed);
+  c.classList.toggle("warn", elapsed >= 70*60);
+  if(!manual){
+    const m = elapsed/60;
+    const idx = BLOCKS.findIndex(b => m >= b.start && m < b.end);
+    if(idx !== -1 && idx !== current) setBlock(idx,false);
+  }
+  tickProgress();
+}
+
+function toggle(){
+  running = !running;
+  $("startBtn").textContent = running ? "Pausar" : "Continuar";
+  if(running) timer = setInterval(tick,1000); else clearInterval(timer);
+}
+
+$("startBtn").addEventListener("click", toggle);
+$("resetBtn").addEventListener("click", ()=>{
+  clearInterval(timer); running=false; elapsed=0; manual=false;
+  $("clock").textContent="00:00"; $("clock").classList.remove("warn");
+  $("startBtn").textContent="Iniciar";
+  setBlock(0,false);
+});
+$("plan").addEventListener("click", e=>{
+  const r = e.target.closest(".room");
+  if(r) setBlock(+r.dataset.i, true);
+});
+$("waBtn").addEventListener("click", ()=>{
+  wa++; $("waBtn").textContent = wa;
+  $("waWrap").classList.toggle("goal", wa >= 3);
+});
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight") setBlock(current+1,true);
+  if(e.key==="ArrowLeft") setBlock(current-1,true);
+  if(e.key===" " && e.target.tagName!=="BUTTON"){ e.preventDefault(); toggle(); }
+  if(e.key.toLowerCase()==="w") $("waBtn").click();
+});
+
+renderPlan(); renderStage();
+</script>
+</body>
+</html>
